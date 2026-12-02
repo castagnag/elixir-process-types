@@ -16,19 +16,23 @@ defmodule ProcessTypes.Web do
 
   `mix playground` serves it on localhost. Checks run with limits of time and memory
   (`ProcessTypes.Web.Runner`), and the answers carry CORS headers, so that the page may
-  also be served from elsewhere, with its `PLAYGROUND_API` pointing here.
+  also be served from elsewhere, with its `PLAYGROUND_API` pointing here. When
+  `ProcessTypes.Web.Worker` runs, as under `mix playground`, the checks run in its node,
+  which keeps the atoms that programs create; otherwise they run in this node. Requests
+  are limited to 100 KB.
   """
 
   use Plug.Router
 
   alias ProcessTypes.{Printer, TypeSyntax}
+  alias ProcessTypes.Web.Worker
 
   @root Path.expand("../..", __DIR__)
   @examples Path.join(@root, "examples")
 
   plug :cors
   plug :match
-  plug Plug.Parsers, parsers: [:json], pass: ["*/*"], json_decoder: JSON, length: 1_000_000
+  plug Plug.Parsers, parsers: [:json], pass: ["*/*"], json_decoder: JSON, length: 100_000
   plug :dispatch
 
   get "/" do
@@ -56,7 +60,10 @@ defmodule ProcessTypes.Web do
           end
 
         opts = [mode: mode, split: params["split"] == true, client: params["client"]]
-        json(conn, 200, check(source, opts))
+
+        if Process.whereis(Worker),
+          do: send_json(conn, 200, Worker.check(source, opts)),
+          else: json(conn, 200, check(source, opts))
 
       _ ->
         json(conn, 400, %{error: ~s(expected {"source": "..."})})
@@ -94,6 +101,14 @@ defmodule ProcessTypes.Web do
       {:ok, {:crash, message}} -> %{error: "the checker failed: " <> message}
       {:error, message} -> %{error: message}
     end
+  end
+
+  @doc """
+  `check/2` with its result in JSON, and the number of atoms of the VM after the check:
+  what `ProcessTypes.Web.Worker` asks of its node.
+  """
+  def check_json(source, opts \\ []) do
+    {JSON.encode!(check(source, opts)), :erlang.system_info(:atom_count)}
   end
 
   defp encode(result) do
@@ -190,9 +205,11 @@ defmodule ProcessTypes.Web do
     |> put_resp_header("access-control-allow-headers", "content-type")
   end
 
-  defp json(conn, status, data) do
+  defp json(conn, status, data), do: send_json(conn, status, JSON.encode!(data))
+
+  defp send_json(conn, status, json) do
     conn
     |> put_resp_content_type("application/json")
-    |> send_resp(status, JSON.encode!(data))
+    |> send_resp(status, json)
   end
 end

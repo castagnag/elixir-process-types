@@ -1,7 +1,8 @@
 # elixir-process-types
 
 A prototype type checker for Elixir processes. It implements the type system of
-Sections 3–6 of the accompanying paper on set-theoretic types for Elixir actors, the
+Sections 3–6 of the paper *You Have Mail: Set-Theoretic Types for Actors* (G. Castagna,
+L. Padovani, D. Varacca, A. Nasri, [arXiv:2611.26563](https://arxiv.org/abs/2611.26563)), the
 inference of decorations of Section 8, and the reconstruction of interfaces of Section 9:
 a process is typed `pid(t)`, where `t` is the type of the messages it accepts, and
 an arrow carries the mailbox decorations of the process that runs it, written
@@ -90,13 +91,17 @@ accepted program, "show reconstructed interfaces", next to "show decorations", l
 interface found for each `spawn` without `$interface`, with a link to its line, and for
 the main process without `$self_interface`.
 Each check runs in a process of its own (`ProcessTypes.Web.Runner`), which is interrupted
-after 90 s, when its heap exceeds 2 GB, when the server exceeds 4 GB, or when the same
+after 90 s, when its heap exceeds 2 GB, when its node exceeds 4 GB, or when the same
 page asks for a newer check; the answer then says why, and the server goes on.
-The server listens on localhost only. Its API (`GET /examples`, `GET /docs`, `POST /check` with
+The checks run in another Erlang node, which the server starts (`ProcessTypes.Web.Worker`).
+Every program creates atoms (its identifiers and literals), which the BEAM never collects,
+and they stay in that node: when it holds more than half the atoms that the VM allows, new
+checks go to a fresh node, and the old one stops once its checks have ended. A node that
+dies is replaced. Requests are limited to 100 KB.
+The server listens on localhost only: to expose it, put it behind a reverse proxy, which
+can also limit the rate of requests. Its API (`GET /examples`, `GET /docs`, `POST /check` with
 `{"source": ..., "mode": ..., "client": ...}`) answers with CORS headers, so that the page can also be served
-statically, with `window.PLAYGROUND_API` set to the address of the server. Before
-exposing the server publicly, note that every program creates atoms (its identifiers
-and literals), which the BEAM never collects: requests must then be limited.
+statically, with `window.PLAYGROUND_API` set to the address of the server.
 
 ## Requirements
 
@@ -117,7 +122,7 @@ project, and `scripts/vendor_descr.sh` refreshes it.
     `fun([s or ℧, pid(o), fun([], i)], t)`;
 
   where ℧ is `port()`, a type that no value of the language inhabits. This differs
-  from the encoding of Section 4.3 of the paper (tagged pairs). The laws of the paper
+  from the encoding of Section 4.2 of the paper (tagged pairs). The laws of the paper
   have been tested on it (arrow factorization, the pid laws, multi-shot reading, and
   the failure of the three mixing laws of Section 6.3), not proved.
 - **Checking.** The checker follows the algorithmic rules of Fig. `fig:inference`
@@ -207,6 +212,7 @@ checking.
 | `ProcessTypes.Reconstruct.Solve` | solving: mailbox-pure functions, dependencies, extrema, x = F(x, x) |
 | `ProcessTypes.Web` | the playground server; its page is `priv/playground/index.html` |
 | `ProcessTypes.Web.Runner` | the limits of time and memory of the playground's checks |
+| `ProcessTypes.Web.Worker` | the node where the playground's checks run, replaced before its atom table fills up |
 | `ProcessTypes.Descr` | in `lib/vendor/`: the copied type representation (Acknowledgements) |
 
 ## Acknowledgements

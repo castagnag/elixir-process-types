@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Playground: the checks run in another Erlang node (`ProcessTypes.Web.Worker`), where
+  programs create their atoms, which the BEAM never collects. The node is replaced when
+  it holds half the atoms that the VM allows, and when it dies, so that the server can be
+  exposed publicly. Requests are limited to 100 KB.
+- README: link to the paper on arXiv (2611.26563); section numbers follow its version 1.
+
 ## 0.2.0 (2026-11-16)
 
 First release of Process Types for Elixir, under the Apache License 2.0.
