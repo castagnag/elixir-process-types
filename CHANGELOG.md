@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-02)
 
 - Playground: the checks run in another Erlang node (`ProcessTypes.Web.Worker`), where
   programs create their atoms, which the BEAM never collects. The node is replaced when
