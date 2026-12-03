@@ -148,7 +148,8 @@ defmodule ProcessTypes.Reconstruct.Solve do
 
   @doc """
   The occurrences of the unannotated `spawn`s on which `spawn` depends: those of which
-  a variable is in the set Q of Definition `def:recon-depends`.
+  a variable is in the set Q of Definition `def:recon-depends`, seeded as GRAMMAR.md, §11
+  (Dependencies) says for the calls of unannotated `fn`s.
   """
   def dependencies(world, spawn, derived) do
     constraints = without(world.constraints, derived.self_sends)
@@ -162,8 +163,19 @@ defmodule ProcessTypes.Reconstruct.Solve do
 
     sources = MapSet.union(derived.captures, MapSet.new(results))
 
+    # The constraint of a call seeds Q with the bracket of the call only when a source
+    # occurs at the top level of the type of the function called, as for a function
+    # received in a message. A source in the codomain of an unannotated fn reaches only
+    # the result of the call, through the bounds that the store reads in the constraint.
+    calls =
+      for %{kind: {:app, _, _, _, _, _, _}, sub: s, sup: u} <- constraints,
+          MapSet.disjoint?(Types.top_vars(s), sources),
+          into: MapSet.new(),
+          do: {s, u}
+
     seeds =
-      for {s, u} <- store.pairs,
+      for {s, u} = constraint <- store.pairs,
+          not MapSet.member?(calls, constraint),
           not MapSet.disjoint?(Types.syntactic_vars(s), sources),
           pair <- Store.polarities(u),
           do: pair

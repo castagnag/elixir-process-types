@@ -442,6 +442,15 @@ that inference accepts with the reconstructed interfaces declared.
   constraints have no variable and are checked at once.
 - *Polarities* are tested semantically: a type is monotone, or antitone, in a variable. A
   variable on which a type does not depend has no polarity.
+- *Dependencies* (Definition `def:recon-depends`). An unannotated `fn` has the type
+  `(-> t)@[o, i]` with t the type of its body (§6), so the type of a capture variable may
+  occur in the codomain of an arrow, which the calculus never produces. The constraint of
+  a call relates such a type only to the result of the call, so the bracket of the call
+  counts for the dependencies only when the type of a capture variable occurs at the top
+  level of the type of the function called, as when this function was received in a
+  message. Read literally, the definition would make the two processes that run
+  `relay = fn -> receive do {:fwd, x} -> send(parent, x) end end` depend on each other, and
+  neither interface would be reconstructed (`examples/recon_shared_fn.exs`).
 - *Mailbox-pure functions* (Definition `def:recon-pure`) are sought among the functions
   defined by `def` and `defp` whose arrows are undecorated or written `@[none(), term()]`
   (a function with another written bracket is not one, nor are its callers), and the
