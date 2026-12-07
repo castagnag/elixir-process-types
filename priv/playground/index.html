@@ -598,14 +598,14 @@
 
   // The documentation: README.md and GRAMMAR.md, rendered by a small Markdown reader
   // that knows what these two files use.
-  const REPO = "";
+  const REPO = "https://anonymous.4open.science/r/elixir-process-types-CECE/";
 
   function inline(text) {
     const spans = [];
     const held = text.replace(/`([^`]+)`/g, (m, c) => `\u0000${spans.push(`<code>${esc(c)}</code>`) - 1}\u0000`);
     return esc(held)
       .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) =>
-        /^[a-z]+:/.test(href) || REPO ? `<a href="${/^[a-z]+:/.test(href) ? href : REPO + href}" target="_blank" rel="noopener">${label}</a>` : label)
+        `<a href="${/^[a-z]+:/.test(href) ? href : REPO + href}" target="_blank" rel="noopener">${label}</a>`)
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(/(^|[^*\w])\*([^*\s][^*]*)\*(?!\w)/g, "$1<em>$2</em>")
       .replace(/\u0000(\d+)\u0000/g, (m, n) => spans[n]);
