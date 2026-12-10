@@ -1,4 +1,4 @@
-# elixir-process-types
+# Elixir Process Types
 
 A prototype type checker for Elixir processes. It implements the type system of
 Sections 3–6 of the paper *You Have Mail: Set-Theoretic Types for Actors* (G. Castagna,
